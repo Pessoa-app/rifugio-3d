@@ -56,7 +56,7 @@ button.dark{background:#141414;color:#fff;border-color:#141414}
 <canvas id="c" tabindex="0"></canvas>
 <div class="panel">
   <h1>Rifugio · ipotesi di arredo</h1>
-  <p class="sub">Piano terra come spazio condiviso: social kitchen, tavolata, bar e tisaneria, workshop con attrezzeria, ingresso. Legno naturale e luci calde.</p>
+  <p class="sub">Piano terra come spazio condiviso: social kitchen, tavolata, bar e tisaneria, workshop con attrezzeria, ingresso. Legno naturale e luci calde, con accenti di colore ispirati a Casa Lawa (Etna); fuori, dondoli-lupo stampati in 3D.</p>
   <div class="row" id="modes">
     <button data-m="ext" aria-pressed="true">Esterno</button>
     <button data-m="att">Sottotetto</button>
@@ -2013,6 +2013,75 @@ const neonGroup=globalThis.neonGroup=new THREE.Group();house.add(neonGroup);
  for(let i=0;i<9;i++){const y=cy-H/2+0.08+i*(H-0.16)/8;bb(cx-Wd/2-0.08,cx+Wd/2+0.08,y-0.007,y+0.007,-0.075,-0.061,rodM,neonGroup);
    for(const ex of [-1,1])bb(cx+ex*(Wd/2+0.06)-0.007,cx+ex*(Wd/2+0.06)+0.007,y-0.007,y+0.007,-0.075,0,rodM,neonGroup)}
 const pl=new THREE.PointLight(0xf4f1ff,0,8,2);pl.position.set(cx,cy,-0.9);neonGroup.add(pl);neonGroup.userData={mat,pl}}
+/* ---------- CASA LAWA come caso studio: accenti di colore saturo (righe a contrasto, rosa, colori primari, libri d'arte) sopra la base mountain chic ---------- */
+const LAWA={red:0xd2412c,pink:0xf2a7bb,orange:0xf07b2e,yellow:0xf2c230,cobalt:0x2a4fb0,green:0x2f8f5b};
+const lm=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function stripeTex(cols,n,horizontal){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];horizontal?g.fillRect(0,i*256/n,256,256/n+1):g.fillRect(i*256/n,0,256/n+1,256)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const curtainM=new THREE.MeshStandardMaterial({map:stripeTex(['#f2a7bb','#f07b2e'],12),roughness:1,side:THREE.DoubleSide});
+const runnerM=new THREE.MeshStandardMaterial({map:stripeTex(['#f07b2e','#f2a7bb','#d2412c','#f2c230'],16,true),roughness:1});
+const blanketM=new THREE.MeshStandardMaterial({map:stripeTex(['#2a4fb0','#2f8f5b','#9fd0c0','#2f8f5b'],12),roughness:1});
+const rainbowRugM=new THREE.MeshStandardMaterial({map:stripeTex(['#d2412c','#f07b2e','#f2c230','#2f8f5b','#2a4fb0','#f2a7bb'],18,true),roughness:1});
+const shagTex=ctex(256,(g,S)=>{g.fillStyle='#f0a0b8';g.fillRect(0,0,S,S);for(let i=0;i<9000;i++){g.fillStyle=R()<.5?'rgba(255,210,222,.55)':'rgba(205,110,140,.45)';g.beginPath();g.arc(R()*S,R()*S,1+R()*2.2,0,7);g.fill()}},0);
+const shagM=new THREE.MeshStandardMaterial({map:shagTex,roughness:1});
+const velvetPinkM=lm(LAWA.pink,.85);
+const find=id=>EDITABLE.find(g=>g.userData.eid===id);
+// tende a righe rosa e arancio alle finestre della tavolata e del bar (come le tende alle finestre d'ingresso di Casa Lawa)
+for(const xc of [C1,C3]){const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,2.0,8),brassM);rod.rotation.z=Math.PI/2;rod.position.set(xc,FL.pt+3.08,T+0.1);house.add(rod);
+  for(const s of [-1,1]){const geo=new THREE.PlaneGeometry(0.55,3.0,28,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,0.035*Math.sin(p.getX(i)*38));geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,curtainM);m.position.set(xc+s*0.78,FL.pt+1.56,T+0.12);m.castShadow=true;m.userData.nc=1;house.add(m)}}
+// tavolata: runner a righe, sedie a capotavola laccate rosso e blu cobalto, pila di libri d'arte
+{const tv=find('v2-tavolata');if(tv){tv.traverse(o=>{if(o.isMesh&&o.material===linenM)o.material=runnerM});
+  let k=0;tv.children.forEach(c=>{if(c.isGroup&&Math.abs(Math.abs(c.position.x)-2.15)<0.01){const mm=lm(k++?LAWA.cobalt:LAWA.red,.35);c.traverse(o=>{if(o.isMesh)o.material=mm})}})}}
+function books(g,x,y,z,n,rot=0){const cols=[LAWA.red,LAWA.yellow,LAWA.cobalt,LAWA.pink,0xf4efe6,LAWA.green,0x1e1e1e,LAWA.orange];let h=y;
+  for(let i=0;i<n;i++){const t=0.025+R()*0.03,w=0.24+R()*0.1,d=0.3+R()*0.08;const b=new THREE.Mesh(new THREE.BoxGeometry(w,t,d),lm(cols[(i*3+((R()*8)|0))%cols.length],.6));b.position.set(x,h+t/2,z);b.rotation.y=rot+(R()-.5)*0.35;b.castShadow=true;b.userData.nc=1;g.add(b);h+=t}}
+function mushroomLamp(g,x,y,z,col,s=1){const m=lm(col,.18);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.05*s,0.07*s,0.3*s,24),m);st.position.set(x,y+0.15*s,z);g.add(st);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(0.17*s,32,14,0,Math.PI*2,0,Math.PI/2),m);dome.position.set(x,y+0.3*s,z);g.add(dome);
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(0.16*s,24),new THREE.MeshBasicMaterial({color:0xffe2b0}));glow.rotation.x=Math.PI/2;glow.position.set(x,y+0.3*s-0.001,z);g.add(glow);
+  const p=new THREE.PointLight(0xffc27a,0.35,3,2);p.position.set(x,y+0.22*s,z);g.add(p)}
+// vaso-scultura a sfere impilate (pezzo di design ceramico) nell'angolo della tavolata
+{const g=grp('lawa-totem','Scultura ceramica a sfere · tavolata',IN.x0+0.35,IN.z0+0.35,0);let y=0;
+  for(const [r,c] of [[0.2,LAWA.cobalt],[0.16,LAWA.yellow],[0.13,LAWA.red],[0.1,LAWA.pink],[0.07,LAWA.green]]){mesh(new THREE.SphereGeometry(r,28,18),lm(c,.25),0,y+r,0,g);y+=r*1.85}}
+{const tv=find('v2-tavolata');if(tv)books(tv,1.55,0.765,-0.25,5,0.2)}
+// bar · tisaneria: poltrone in velluto rosa, tappeto shag rosa, plaid a righe blu e verdi, libri d'arte sul tavolino, lampada a fungo arancio sul bancone
+{const lg=find('v2-lounge-bar');if(lg){lg.traverse(o=>{if(!o.isMesh)return;if(o.material===leatherM)o.material=velvetPinkM;else if(o.material===rugM)o.material=shagM;else if(o.material===plaidM)o.material=blanketM});books(lg,0,0.4,0,4,0.5)}
+ const bc=find('v2-bancone');if(bc)mushroomLamp(bc,-0.15,1.07,0.05,LAWA.orange)}
+// workshop: sedie laccate nei colori primari, una diversa dall'altra
+{const ws=find('v2-tavolo-workshop');if(ws){const cols=[LAWA.red,LAWA.yellow,LAWA.cobalt,LAWA.pink,LAWA.green,LAWA.orange];let k=0;
+  ws.children.forEach(c=>{if(c.isGroup){const mm=lm(cols[k++%cols.length],.35);c.traverse(o=>{if(o.isMesh&&o.material===oakM)o.material=mm})}})}}
+// ingresso: tappeto a righe arcobaleno, specchio sagomato con cornice gialla, libri e lampada a fungo blu sulla consolle
+{const ti=find('v2-tappeto-ingresso');if(ti)ti.traverse(o=>{if(o.isMesh&&o.material===rugM)o.material=rainbowRugM});
+ const co=find('v2-consolle-ingresso');if(co){books(co,0.25,0.84,0.16,3,0);mushroomLamp(co,0.3,0.84+0.1,0.16,LAWA.cobalt,0.8)}}
+onWall('x',XR0,-1,1.15,0,g=>{const sh=new THREE.Shape();const N=64;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,r=1+0.09*Math.sin(a*5)+0.05*Math.sin(a*3+1);const x=0.33*r*Math.cos(a),y=1.65+0.48*r*Math.sin(a);i?sh.lineTo(x,y):sh.moveTo(x,y)}
+  const fr=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.03,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.035,bevelSegments:3}),lm(LAWA.yellow,.3));g.add(fr);
+  const gl=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0xdfe6ea,roughness:.06,metalness:.3,emissive:0x1a1d1f}));gl.scale.set(0.9,0.9,1);gl.position.set(0,0.165,0.045);g.add(gl)});
+
+/* ---------- ESTERNO: dondoli-lupo stampati in 3D (lupo stilizzato che ulula: la schiena dello schienale è il collo, la coda in punta fa da poggiapiedi) ---------- */
+const layerTex=(()=>{const c=document.createElement('canvas');c.width=8;c.height=64;const g=c.getContext('2d');for(let i=0;i<64;i++){g.fillStyle=i%4<2?'#ffffff':'#d9d9d9';g.fillRect(0,i,8,1)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,2.2);return t})();
+function wolfShape(){const s=new THREE.Shape();
+  s.moveTo(-0.62,0.14);s.quadraticCurveTo(0,-0.14,0.62,0.14);                 // pattino a dondolo
+  s.quadraticCurveTo(0.82,0.28,0.74,0.52);s.quadraticCurveTo(0.66,0.62,0.58,0.5);s.quadraticCurveTo(0.6,0.4,0.47,0.4); // coda arricciata
+  s.quadraticCurveTo(0.1,0.32,-0.22,0.42);                                     // seduta
+  s.quadraticCurveTo(-0.24,0.74,-0.12,0.96);                                  // petto e gola
+  s.lineTo(0.17,1.27);s.quadraticCurveTo(0.2,1.33,0.13,1.34);                 // muso lungo puntato al cielo: il lupo ulula
+  s.lineTo(-0.1,1.27);s.lineTo(-0.14,1.55);s.lineTo(-0.25,1.32);s.lineTo(-0.33,1.53);s.lineTo(-0.42,1.25); // fronte e due orecchie a punta
+  s.quadraticCurveTo(-0.6,1.05,-0.6,0.6);s.quadraticCurveTo(-0.58,0.3,-0.62,0.14); // nuca e dorso
+  const h=new THREE.Path();h.absellipse(0.03,0.19,0.36,0.075,0,Math.PI*2,true);s.holes.push(h);   // alleggerimento sotto la seduta
+  const e=new THREE.Path();e.absarc(-0.13,1.2,0.028,0,Math.PI*2,true);s.holes.push(e);            // occhio
+  return s}
+const ROCKERS=[];
+{const geo=new THREE.ExtrudeGeometry(wolfShape(),{depth:0.5,bevelEnabled:true,bevelThickness:0.025,bevelSize:0.02,bevelSegments:3,curveSegments:20});geo.translate(0,0,-0.25);
+ const R0=1.44; // raggio del pattino: il dondolo ruota attorno al centro dell'arco
+ // due coppie di dondoli che si guardano, ai lati del vialetto, con un tavolino basso in mezzo
+ for(const [cx,cz] of [[-3.6,D/2+2.6],[3.6,D/2+2.6]]){const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.26,0.42,36),new THREE.MeshStandardMaterial({color:0x2b2b2b,roughness:.6,map:layerTex}));tb.position.set(cx,0.21,cz);tb.castShadow=true;scene.add(tb)}
+ for(const [x,z,ry,c] of [[-4.75,D/2+2.6,0,0xc8321f],[-2.45,D/2+2.6,Math.PI,0xe9b400],[2.45,D/2+2.6,0,0x1f45b8],[4.75,D/2+2.6,Math.PI,0xe98aa6]]){
+   const base=new THREE.Group();base.position.set(x,0.01,z);base.rotation.y=ry;scene.add(base);
+   const piv=new THREE.Group();piv.position.y=R0;base.add(piv);
+   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.42,map:layerTex}));m.position.y=-R0;m.castShadow=m.receiveShadow=true;piv.add(m);
+   ROCKERS.push({piv,ph:R()*6,amp:0.035+R()*0.03})}}
+globalThis.rockAnim=now=>{for(const r of ROCKERS)r.piv.rotation.z=r.amp*Math.sin(now/1000*1.3+r.ph)};
 rooms.pt=[['Social kitchen','cucina condivisa · 22,22 m²',2.9,8.0],['Tavolata','22,04 m²',1.2,4.6],['Ingresso','14,48 m²',7.26,1.0],['Scala','14,81 m²',7.26,8.3],
   ['Workshop','con attrezzeria · 21,87 m²',11.6,9.6],['Bar · tisaneria','21,69 m²',12.6,2.6],['Caldaia','2,79 m²',6.3,12.5],['WC · ammezzato','3,71 m²',8.2,12.5,FL.pt+(FL.p1-FL.pt)/2]];
 }
@@ -2204,7 +2273,7 @@ function animDoors(dt,now){for(const pv of DOORS){const u=pv.userData.door,t=u.i
   if(walking&&now-hintT>150){hintT=now;doorHint.hidden=!doorAt(0,0,3.2)}else if(!walking)doorHint.hidden=true}
 let prev=performance.now();
 renderer.setAnimationLoop(now=>{const dt=Math.min(0.05,(now-prev)/1000);prev=now;
-  animDoors(dt,now);if(walking)stepWalk(dt);else{if(tween)tween(now);controls.update()}
+  if(globalThis.rockAnim)rockAnim(now);animDoors(dt,now);if(walking)stepWalk(dt);else{if(tween)tween(now);controls.update()}
   renderer.render(scene,camera)});
 }
 </script>
