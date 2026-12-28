@@ -2,8 +2,19 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#141414">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Rifugio a Lago Laceno: modello 3D navigabile con l'ipotesi di arredo. Social kitchen, tavolata, bar, workshop, camere e camerata.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rifugio Laceno · ipotesi di arredo in 3D">
+<meta property="og:description" content="Entra e cammina dentro il rifugio: social kitchen, tavolata, camere colorate, camini accesi.">
+<meta property="og:url" content="https://pessoa-app.github.io/rifugio-3d/arredo/">
+<meta property="og:image" content="https://pessoa-app.github.io/rifugio-3d/arredo/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Rifugio — ipotesi di arredo</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -49,13 +60,40 @@ button.dark{background:#141414;color:#fff;border-color:#141414}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;color:#333}
 .hint{position:fixed;right:16px;bottom:16px;background:var(--bg);border:1px solid var(--line);padding:8px 12px;font-size:13px;color:var(--mute)}
 @media(max-width:600px){.panel{left:8px;right:8px;top:8px;max-width:none;padding:12px}h1{font-size:19px}.sub{display:none}.hint{display:none}.note{display:none}}
+/* ---- telefono: pannello compatto in basso, richiudibile; file di pulsanti che scorrono in orizzontale ---- */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.ptop{display:flex;align-items:center;gap:10px}.ptop h1{flex:1;margin:0}
+#ptog,#share{min-height:36px;padding:0 10px}
+#ptog{display:none}
+.pbody{margin-top:10px}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;font-size:14px;z-index:9;pointer-events:none}#toast[hidden]{display:none}
+.wtouch{display:none;margin:0;background:rgba(255,255,255,.88);color:#333;font-size:13px;padding:6px 10px}
+@media (pointer:coarse){.wkeys{display:none}.wtouch{display:block}}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+  .panel{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;padding:10px 12px;max-height:56vh;overflow-y:auto;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+  #ptog{display:inline-flex;align-items:center}
+  .panel.closed .pbody{display:none}
+  .pbody{margin-top:8px}
+  h1{font-size:17px}
+  .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:-2px;padding:0 2px 2px}
+  .row::-webkit-scrollbar{display:none}
+  .row button{flex:0 0 auto;white-space:nowrap;min-height:44px}
+  button.go{min-height:48px}
+  #walkui{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}
+  #joy{left:calc(20px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:140px;height:140px}
+  #knob{left:45px;top:45px}
+  #doorhint{bottom:calc(180px + env(safe-area-inset-bottom))}
+  #editui{bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media (max-width:700px) and (orientation:landscape){.panel{max-height:70vh;right:auto;width:min(420px,60vw)}}
 </style>
 </head>
 <body>
 <div id="load">Caricamento modello…</div>
 <canvas id="c" tabindex="0"></canvas>
 <div class="panel">
-  <h1>Rifugio · ipotesi di arredo</h1>
+  <div class="ptop"><h1>Rifugio · ipotesi di arredo</h1><button id="share" aria-label="Condividi il link">Condividi</button><button id="ptog" aria-expanded="true" aria-label="Apri o chiudi il pannello">▾</button></div>
+  <div class="pbody">
   <p class="sub">Piano terra come spazio condiviso: social kitchen, tavolata, bar e tisaneria, workshop con attrezzeria, ingresso. Legno naturale e luci calde, con accenti di colore ispirati a Casa Lawa (Etna); fuori, dondoli-lupo stampati in 3D.</p>
   <div class="row" id="modes">
     <button data-m="ext" aria-pressed="true">Esterno</button>
@@ -88,10 +126,13 @@ button.dark{background:#141414;color:#fff;border-color:#141414}
   <button id="walk" class="go">Cammina dentro</button>
   <button id="edit" class="go alt">Modifica arredi</button>
   <p class="note">Versione 2, ipotesi progettuale sullo stato di fatto: arredi e finiture sono indicativi e si possono spostare con "Modifica arredi".</p>
+  </div>
 </div>
+<div id="toast" hidden></div>
 <div id="walkui" hidden>
   <div class="wbar"><span id="where">Esterno</span><button id="exit">Esci</button></div>
   <p class="wkeys">W A S D o frecce per muoverti · trascina per guardarti intorno · clic o E sulle porte · Maiusc per correre · Esc per uscire</p>
+  <p class="wtouch">Joystick per camminare · trascina per guardarti intorno · tocca una porta per aprirla</p>
 </div>
 <div id="editui" hidden>
   <p class="etitle" id="esel">Tocca un camino, il forno o la cucina per selezionarlo</p>
@@ -1167,9 +1208,10 @@ button.dark{background:#141414;color:#fff;border-color:#141414}
 const W=14.45, D=11.85, T=0.65, EAVE=9.95, RIDGE=12.65;
 const FL={pt:0.80, p1:5.00, att:8.80};
 const canvas=document.getElementById('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const MOBILE=matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<700;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,preserveDrawingBuffer:!MOBILE,powerPreference:'high-performance'});
+let PR=MOBILE?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2);renderer.setPixelRatio(PR);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=MOBILE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.localClippingEnabled=true;
 const scene=new THREE.Scene();
@@ -1184,7 +1226,7 @@ controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDis
 scene.add(new THREE.HemisphereLight(0xe4eefb,0x8f8270,0.72));
 const sun=new THREE.DirectionalLight(0xffeed6,1.55);
 sun.position.set(26,40,20);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
 Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:120});
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun);
@@ -2386,6 +2428,22 @@ function startWalk(){walking=true;controls.enabled=false;tween=null;setMode('ext
   panel.hidden=true;hint.hidden=true;walkUI.hidden=false;cross.hidden=false;joy.hidden=!matchMedia('(pointer: coarse)').matches;canvas.focus();lamp.intensity=0.55}
 function stopWalk(){walking=false;controls.enabled=true;camera.rotation.set(0,0,0);camera.near=0.1;resize();
   panel.hidden=false;hint.hidden=false;walkUI.hidden=true;cross.hidden=true;joy.hidden=true;lamp.intensity=0;goView('nw')}
+/* ---- telefono: pannello richiudibile, condivisione, qualità che si adatta ---- */
+{const pn=document.querySelector('.panel'),tg=document.getElementById('ptog');const small=()=>matchMedia('(max-width:700px)').matches||(MOBILE&&innerHeight<500);
+ const setOpen=o=>{pn.classList.toggle('closed',!o);tg.textContent=o?'▾':'▴';tg.setAttribute('aria-expanded',o)};
+ tg.addEventListener('click',()=>setOpen(pn.classList.contains('closed')));
+ pn.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&small()&&(b.dataset.room||b.dataset.v||b.dataset.m))setTimeout(()=>setOpen(false),150)});
+ const toast=document.getElementById('toast');let tt=0;const say=m=>{toast.textContent=m;toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,2200)};
+ document.getElementById('share').addEventListener('click',async()=>{const url='https://pessoa-app.github.io/rifugio-3d/arredo/';const data={title:'Rifugio Laceno · ipotesi di arredo',text:'Cammina dentro il rifugio in 3D',url};
+   try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+   try{await navigator.clipboard.writeText(url);say('Link copiato')}catch(e){prompt('Copia il link',url)}});
+ if(MOBILE){const dh=document.getElementById('doorhint');if(dh)dh.textContent='Tocca la porta per aprirla o chiuderla'}
+ // se il telefono fatica: prima abbassa la risoluzione, poi congela le ombre
+ let fr=0,t0=performance.now(),slow=0,step=0;const tick=now=>{fr++;if(now-t0>=1000){const fps=fr*1000/(now-t0);fr=0;t0=now;
+     if(!document.hidden){if(fps<28)slow++;else slow=0;
+       if(slow>=2&&step<4){slow=0;step++;if(PR>1){PR=Math.max(1,PR-0.25);renderer.setPixelRatio(PR);resize()}else if(renderer.shadowMap.autoUpdate){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true}}}}
+   requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ globalThis.__q=()=>({PR,step,mobile:MOBILE})}
 document.getElementById('walk').addEventListener('click',startWalk);
 document.getElementById('edit').addEventListener('click',startEdit);
 document.getElementById('exit').addEventListener('click',stopWalk);
